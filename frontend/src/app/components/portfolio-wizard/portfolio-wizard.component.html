@@ -1,0 +1,308 @@
+<div class="dashboard-container">
+  <!-- Header Bar -->
+  <header class="dashboard-header">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M16 2L2 9L16 16L30 9L16 2Z" fill="#3b82f6" />
+        <path d="M2 16L16 23L30 16" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" />
+        <path d="M2 23L16 30L30 23" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <h1>Beta<span>Vault</span></h1>
+    </div>
+    
+    <div class="header-status">
+      <button class="btn-secondary" (click)="routeBack()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Back to Directory</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Title Section -->
+  <div class="wizard-intro">
+    <h2>Deploy Portfolio Desk</h2>
+    <p>Configure boundaries, strategies, and execution modes for a new autonomous agent desk.</p>
+  </div>
+
+  <!-- Form Grid -->
+  <form [formGroup]="portfolioForm" (ngSubmit)="onSubmit()" class="wizard-grid">
+    
+    <!-- LEFT PANEL: Configuration Details -->
+    <div class="main-setup-panel">
+      
+      <!-- Card 1: Core Parameters -->
+      <div class="glass-card config-card">
+        <h3 class="section-title">
+          <span class="step-num">1</span>
+          Core Desk Mandate
+        </h3>
+        
+        <div class="form-rows">
+          <div class="form-group">
+            <label for="portfolio_name">Desk Name</label>
+            <input type="text" id="portfolio_name" formControlName="portfolio_name" placeholder="e.g. QQQ Aggressive Growth" class="dark-input" />
+            <div *ngIf="portfolioForm.get('portfolio_name')?.touched && portfolioForm.get('portfolio_name')?.invalid" class="validation-error">
+              Desk name is required.
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="portfolio_type">Portfolio Type</label>
+              <select id="portfolio_type" formControlName="portfolio_type" class="dark-select">
+                <option value="YIELD_GEN">Yield Generation</option>
+                <option value="GROWTH">Aggressive Growth</option>
+                <option value="TAIL_HEDGE">Tail Hedge</option>
+                <option value="ALL_WEATHER">All Weather</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="execution_mode">Execution Authority</label>
+              <select id="execution_mode" formControlName="execution_mode" class="dark-select">
+                <option value="OBSERVATION">Observation (Read-Only)</option>
+                <option value="COPILOT">Copilot (Manual Approval)</option>
+                <option value="AUTOPILOT">Autopilot (Autonomous Route)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="total_budget">Total Capital Allocation ($)</label>
+              <input type="number" id="total_budget" formControlName="total_budget" class="dark-input" />
+              <div *ngIf="portfolioForm.get('total_budget')?.touched && portfolioForm.get('total_budget')?.invalid" class="validation-error">
+                Minimum budget is $1,000.
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="max_bpr_pct">Max Trade BPR Limit (%)</label>
+              <input type="number" id="max_bpr_pct" formControlName="max_bpr_pct" class="dark-input" />
+              <div *ngIf="portfolioForm.get('max_bpr_pct')?.touched && portfolioForm.get('max_bpr_pct')?.invalid" class="validation-error">
+                Must be between 1% and 100%.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Ticker Whitelisting -->
+      <div class="glass-card config-card">
+        <h3 class="section-title">
+          <span class="step-num">2</span>
+          Ticker Whitelist
+        </h3>
+        
+        <div class="ticker-mode-selectors">
+          <button type="button" class="btn-toggle" [class.active]="tickerMode() === 'SPECIFIC'" (click)="setTickerMode('SPECIFIC')">
+            Specific Whitelist
+          </button>
+          <button type="button" class="btn-toggle" [class.active]="tickerMode() === 'OPEN'" (click)="setTickerMode('OPEN')">
+            Open (All Tickers)
+          </button>
+        </div>
+
+        <div *ngIf="tickerMode() === 'SPECIFIC'" class="typeahead-wrapper">
+          <label class="form-label">Search & Add Tickers</label>
+          <div class="input-container" style="display: flex; gap: 8px; align-items: flex-start; position: relative; width: 100%;">
+            <div style="position: relative; flex: 1; min-width: 0;">
+              <input type="text" 
+                     [value]="tickerSearchInput()" 
+                     (input)="onTickerInput($event)"
+                     (focus)="isTickerDropdownOpen.set(true)"
+                     (keydown)="onKeydown($event)"
+                     placeholder="Type ticker symbol (e.g. NVDA, MSFT)..." 
+                     class="dark-input uppercase"
+                     style="width: 100%;" />
+              
+              <!-- Typeahead Dropdown -->
+              <div class="autocomplete-dropdown glass-card" *ngIf="isTickerDropdownOpen() && (filteredTickers().length > 0 || (isValidTypedTicker() && !masterTickers.includes(tickerSearchInput().trim().toUpperCase())))">
+                <ul>
+                  <li *ngFor="let ticker of filteredTickers()" (mousedown)="addTicker(ticker)">
+                    <span class="dropdown-symbol">{{ ticker }}</span>
+                  </li>
+                  <li *ngIf="isValidTypedTicker() && !masterTickers.includes(tickerSearchInput().trim().toUpperCase())" 
+                      (mousedown)="addTicker(tickerSearchInput().trim())"
+                      style="border-top: 1px dashed rgba(255,255,255,0.15); color: #00e676;">
+                    <span class="dropdown-symbol">+ Add custom ticker <strong>{{ tickerSearchInput().trim().toUpperCase() }}</strong></span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+            
+            <button type="button" 
+                    [disabled]="!isValidTypedTicker()"
+                    (click)="addTicker(tickerSearchInput().trim())" 
+                    class="btn-primary" 
+                    style="height: 45px; padding: 0 16px; border-radius: 8px; flex-shrink: 0; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              Add
+            </button>
+          </div>
+
+          <!-- Chip Area -->
+          <div class="chips-container">
+            <span *ngFor="let ticker of selectedTickers()" class="ticker-chip">
+              {{ ticker }}
+              <button type="button" class="remove-chip-btn" (click)="removeTicker(ticker)">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </span>
+            <div *ngIf="selectedTickers().length === 0" class="empty-state-text">
+              No tickers whitelisted. Please add tickers to start desk execution.
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="tickerMode() === 'OPEN'" class="open-mode-notification">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <span>All option-chain assets are eligible. No manual restriction list active.</span>
+        </div>
+      </div>
+
+      <!-- Card 3: Strategy Allocations -->
+      <div class="glass-card config-card">
+        <h3 class="section-title">
+          <span class="step-num">3</span>
+          Authorized Options Strategies
+        </h3>
+        <p class="section-desc">Allocated capital budget will be evenly divided across all selected active strategies.</p>
+
+        <div class="strategy-selector-grid">
+          <div *ngFor="let strategy of strategies()" 
+               (click)="toggleStrategy(strategy.id)"
+               class="strategy-select-card"
+               [class.selected]="strategy.selected">
+            <div class="card-top">
+              <span class="strat-label">{{ strategy.label }}</span>
+              <div class="checkbox-indicator" [class.checked]="strategy.selected">
+                <svg *ngIf="strategy.selected" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+            </div>
+            <p class="strat-desc">{{ strategy.description }}</p>
+          </div>
+        </div>
+        <div *ngIf="selectedStrategyCount() === 0" class="validation-error margin-top">
+          At least one options strategy must be selected.
+        </div>
+      </div>
+
+      <!-- Card 4: Desk Intelligence & Context Copilot -->
+      <div class="glass-card config-card" *ngIf="portfolioForm.get('execution_mode')?.value === 'COPILOT'">
+        <h3 class="section-title">
+          <span class="step-num">4</span>
+          Desk Intelligence & Context Copilot
+        </h3>
+        <p class="section-desc">Provide price action, GEX limits, Dark Pool prints, or Algo Flow to auto-recommend strategies.</p>
+        <div style="margin-top: 8px;">
+          <app-desk-copilot 
+            agentName="BetaVault PM Agent"
+            initialGreeting="BetaVault PM Engine initialized. Provide context to prime my generation engine."
+            (strategiesRecommended)="onStrategiesRecommended($event)">
+          </app-desk-copilot>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL: Seeding Preview & Deployment -->
+    <div class="sidebar-panel">
+      <div class="glass-card sticky-sidebar">
+        <h3 class="sidebar-title">Orchestration Preview</h3>
+        
+        <div class="preview-metrics">
+          <div class="metric-row">
+            <span class="metric-lbl">Total Capital</span>
+            <span class="metric-val nav-number">{{ portfolioForm.get('total_budget')?.value | currency:'USD':'symbol':'1.0-0' }}</span>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-lbl">Max Trade BPR</span>
+            <span class="metric-val text-warning nav-number">{{ portfolioForm.get('max_bpr_pct')?.value }}%</span>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-lbl">Active Strategies</span>
+            <span class="metric-val">{{ selectedStrategyCount() }}</span>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="budget-seeding-block">
+            <span class="block-lbl">Ledger Allocation Seeding</span>
+            
+            <div *ngIf="selectedStrategyCount() > 0; else noStrats" class="seeding-pills-list">
+              <div class="highlight-seeding-box">
+                <span class="seeded-amount nav-number">{{ allocationPerStrategy() | currency:'USD':'symbol':'1.2-2' }}</span>
+                <span class="seeded-subtext">starting capital per strategy</span>
+              </div>
+              
+              <div class="individual-seedings">
+                <div *ngFor="let strategy of strategies()">
+                  <div *ngIf="strategy.selected" class="seeding-item">
+                    <span class="strat-pill">{{ strategy.label }}</span>
+                    <span class="strat-amount nav-number">{{ allocationPerStrategy() | currency:'USD':'symbol':'1.0-0' }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <ng-template #noStrats>
+              <div class="alert-empty-seeding">
+                Awaiting Options Strategy Selection
+              </div>
+            </ng-template>
+          </div>
+        </div>
+
+        <button type="submit" 
+                [disabled]="portfolioForm.invalid || selectedStrategyCount() === 0 || (tickerMode() === 'SPECIFIC' && selectedTickers().length === 0)"
+                class="btn-deploy">
+          Deploy Desk
+        </button>
+      </div>
+
+      <!-- Success Alert Toast -->
+      <div class="alert-toast success animate-fade-in" *ngIf="showSuccessToast()">
+        <div class="alert-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </div>
+        <div class="alert-content">
+          <h4>Desk Provisioned Successfully</h4>
+          <p>The parent portfolio and child ledgers are live and executing.</p>
+        </div>
+      </div>
+
+      <!-- Error Alert Toast -->
+      <div class="alert-toast error animate-fade-in" *ngIf="showErrorToast()">
+        <div class="alert-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+          </svg>
+        </div>
+        <div class="alert-content">
+          <h4>Failed to Deploy Desk</h4>
+          <p>{{ errorMessage() }}</p>
+        </div>
+      </div>
+    </div>
+
+  </form>
+</div>

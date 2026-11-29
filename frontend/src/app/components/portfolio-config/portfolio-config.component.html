@@ -1,0 +1,333 @@
+<div class="dashboard-container animate-fade-in">
+  
+  <!-- Back Header Nav -->
+  <header class="config-header">
+    <div class="nav-back">
+      <button class="btn-secondary" (click)="goBack()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Back to Directory</span>
+      </button>
+    </div>
+    <div class="config-title-area">
+      <h2>Configure Portfolio: <span class="highlight">{{ portfolioName }}</span></h2>
+      <span class="portfolio-id">ID: {{ portfolioId }}</span>
+    </div>
+  </header>
+
+  <div class="config-grid">
+    
+    <!-- LEFT COLUMN: BUDGET & STRATEGY ALLOCATION -->
+    <div class="config-column">
+      
+      <!-- Section A: Portfolio Budget Configuration -->
+      <section class="config-section glass-card">
+        <h3 class="section-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="1" x2="12" y2="23"></line>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+          Budget Configuration
+        </h3>
+        
+        <div class="form-group has-icon">
+          <label>Global Portfolio Budget Limit</label>
+          <div class="input-wrapper">
+            <span class="icon">$</span>
+            <input type="number" [(ngModel)]="budget" (input)="validateBudget()" placeholder="Enter amount (e.g. 100,000)" />
+          </div>
+          <span class="field-hint">Max capital available for execution across all strategies.</span>
+        </div>
+
+        <div class="form-group">
+          <div class="slider-header">
+            <label>Reserve Cash Buffer</label>
+            <span class="slider-value nav-number">{{ reserveCashPct }}%</span>
+          </div>
+          <div class="slider-container">
+            <input type="range" min="0" max="30" step="1" [(ngModel)]="reserveCashPct" class="cyber-slider" />
+            <div class="slider-marks">
+              <span>0%</span>
+              <span>10% (Default)</span>
+              <span>20%</span>
+              <span>30% (Max)</span>
+            </div>
+          </div>
+          <span class="field-hint">Liquidity reserved as a margin safety cushion. Capital reserved: <strong class="nav-number">{{ (budget * reserveCashPct / 100) | currency:'USD' }}</strong></span>
+        </div>
+      </section>
+
+      <!-- Section B: Strategy Allocation Builder -->
+      <section class="config-section glass-card">
+        <div class="section-header-row">
+          <h3 class="section-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+              <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+            </svg>
+            Strategy Allocation Builder
+          </h3>
+          
+          <!-- Mode Toggles -->
+          <div class="mode-toggle">
+            <button class="btn-toggle-mode" [class.active]="!multiStrategyMode" (click)="setStrategyMode(false)">Single</button>
+            <button class="btn-toggle-mode" [class.active]="multiStrategyMode" (click)="setStrategyMode(true)">Multi-Strategy</button>
+          </div>
+        </div>
+
+        <p class="section-intro">
+          {{ multiStrategyMode ? 'Adjust allocation weights below. Unlocked strategies automatically scale when adjusting weights.' : 'Allocate 100% of the non-reserve budget to a single strategy.' }}
+        </p>
+
+        <!-- Dynamic List of Strategies -->
+        <div class="strategies-list">
+          
+          <!-- Single Strategy Mode Selection -->
+          <div *ngIf="!multiStrategyMode" class="form-group">
+            <label>Select Active Strategy</label>
+            <div class="custom-select-wrapper">
+              <select [(ngModel)]="selectedSingleStrategy" (change)="onSingleStrategySelect()">
+                <option *ngFor="let strat of strategies" [value]="strat.id">{{ strat.name }} ({{ strat.type }})</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Multi Strategy Mode Sliders (Lock-and-Scale UI) -->
+          <div *ngIf="multiStrategyMode" class="sliders-stack">
+            <div *ngFor="let strat of strategies" class="strategy-slider-row" [class.locked]="strat.locked">
+              <div class="slider-row-header">
+                <span class="strategy-name">{{ strat.name }} <span class="strategy-type-label">({{ strat.type }})</span></span>
+                <div class="slider-actions">
+                  <span class="slider-percentage nav-number" [class.warn]="strat.weight > strat.allocationCeiling * 100">
+                    {{ strat.weight }}%
+                  </span>
+                  
+                  <!-- Padlock Button -->
+                  <button class="btn-lock" (click)="toggleLock(strat)" [title]="strat.locked ? 'Unlock and Auto-Scale' : 'Lock weight'">
+                    <svg *ngIf="strat.locked" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <svg *ngIf="!strat.locked" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                      <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="slider-wrapper">
+                <input type="range" min="0" max="100" step="1" 
+                       [(ngModel)]="strat.weight" 
+                       [disabled]="strat.locked"
+                       (input)="onWeightSliderChange(strat, $event)"
+                       class="cyber-slider-glow" />
+              </div>
+              <div class="slider-allocation-limits">
+                <span>Ceiling: {{ strat.allocationCeiling * 100 }}%</span>
+                <span>Sub-Budget: {{ (budget * (1 - reserveCashPct/100) * (strat.weight/100)) | currency:'USD':'symbol':'1.0-0' }}</span>
+              </div>
+            </div>
+
+            <!-- Dynamic Sum Warning -->
+            <div class="weight-total-footer" [class.invalid]="getWeightsSum() !== 100">
+              <span>Total Weights Sum: <strong>{{ getWeightsSum() }}%</strong></span>
+              <span class="sum-error-hint" *ngIf="getWeightsSum() !== 100">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                Weights must sum to exactly 100%.
+              </span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+
+    <!-- RIGHT COLUMN: ASSETS & TICKER RULES -->
+    <div class="config-column">
+      
+      <!-- Section C: Ticker Whitelists & Rules -->
+      <section class="config-section glass-card">
+        <h3 class="section-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+          Ticker Selection Constraints
+        </h3>
+
+        <!-- Selector for Ticker Mode -->
+        <div class="form-group">
+          <label>Ticker Whitelisting Mode</label>
+          <div class="custom-select-wrapper">
+            <select [(ngModel)]="tickerMode" (change)="onTickerModeChange()">
+              <option value="SPECIFIC">Specific Whitelist Tickers</option>
+              <option value="CATEGORIES">Select Categories Whitelist</option>
+              <option value="OPEN">Open Tickers (Scanner Filters)</option>
+            </select>
+          </div>
+          <span class="field-hint">Defines which assets strategies are authorized to trade.</span>
+        </div>
+
+        <!-- Mode 1: SPECIFIC TICKER CHIPS -->
+        <div *ngIf="tickerMode === 'SPECIFIC'" class="ticker-subpanel animate-fade-in">
+          <label class="subpanel-title">Whitelisted Trading Symbols</label>
+          
+          <div class="chips-container">
+            <span *ngFor="let ticker of whitelistedTickers" class="ticker-chip">
+              {{ ticker }}
+              <button class="remove-chip" (click)="removeTicker(ticker)">&times;</button>
+            </span>
+          </div>
+
+          <div class="add-ticker-row">
+            <div class="input-wrapper">
+              <input type="text" #tickerInput placeholder="Add Symbol (e.g. AAPL)" (keyup.enter)="addTicker(tickerInput)" style="text-transform: uppercase;" />
+            </div>
+            <button class="btn-primary" (click)="addTicker(tickerInput)">Add Symbol</button>
+          </div>
+          <span class="field-hint">Press Enter or click Add to append new trading symbols.</span>
+        </div>
+
+        <!-- Mode 2: TICKER CATEGORIES CHECKBOXES -->
+        <div *ngIf="tickerMode === 'CATEGORIES'" class="ticker-subpanel animate-fade-in">
+          <label class="subpanel-title">Select Permitted Categories</label>
+          
+          <div class="checkbox-grid">
+            <div *ngFor="let cat of categoryPresets" class="cyber-checkbox-row">
+              <label class="checkbox-label">
+                <input type="checkbox" [(ngModel)]="cat.selected" (change)="updateCategories()" />
+                <span class="checkbox-custom"></span>
+                <span class="checkbox-text-main">
+                  {{ cat.name }}
+                  <span class="checkbox-desc">{{ cat.description }}</span>
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode 3: OPEN SCANNER CONFIGURATION -->
+        <div *ngIf="tickerMode === 'OPEN'" class="ticker-subpanel open-scanner-panel animate-fade-in">
+          <label class="subpanel-title">Scanner Engine Parameters</label>
+          <p class="section-intro">Assets matching these rules are scanned and authorized dynamically.</p>
+
+          <div class="scanner-grid">
+            <div class="form-group">
+              <label>Min Option Volume (Daily)</label>
+              <input type="number" [(ngModel)]="scannerConfig.minOptionVolume" placeholder="e.g. 10000" />
+            </div>
+
+            <div class="form-group">
+              <label>Min Share Volume (Daily)</label>
+              <input type="number" [(ngModel)]="scannerConfig.minShareVolume" placeholder="e.g. 2000000" />
+            </div>
+
+            <div class="form-group">
+              <label>Min Stock Price</label>
+              <div class="input-wrapper">
+                <span class="icon">$</span>
+                <input type="number" [(ngModel)]="scannerConfig.minPrice" placeholder="Min" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Max Stock Price</label>
+              <div class="input-wrapper">
+                <span class="icon">$</span>
+                <input type="number" [(ngModel)]="scannerConfig.maxPrice" placeholder="Max" />
+              </div>
+            </div>
+
+            <div class="form-group full-width">
+              <label>IV Percentile Threshold (%)</label>
+              <div class="slider-header">
+                <span>Greater than:</span>
+                <span class="slider-value nav-number">{{ scannerConfig.ivPercentileThreshold }}%</span>
+              </div>
+              <input type="range" min="0" max="100" step="5" [(ngModel)]="scannerConfig.ivPercentileThreshold" class="cyber-slider" />
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Section D: Desk Governance & Execution -->
+      <section class="config-section glass-card">
+        <h3 class="section-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          Desk Governance & Execution
+        </h3>
+
+        <!-- Execution Mode Selector -->
+        <div class="form-group">
+          <label>Sub-Desk Execution Mode</label>
+          <div class="custom-select-wrapper">
+            <select [(ngModel)]="executionMode">
+              <option value="OBSERVATION">Observation (Read-Only Mode)</option>
+              <option value="COPILOT">Copilot (CIO Manual Approvals)</option>
+              <option value="AUTOPILOT">Autopilot (Fully Autonomous Option Execution)</option>
+            </select>
+          </div>
+          <span class="field-hint">
+            Defines whether this sub-desk requires manual CIO review before trade executions.
+          </span>
+        </div>
+
+        <!-- Risk limit fields -->
+        <div class="scanner-grid">
+          <div class="form-group">
+            <label>Max BPR per Trade (%)</label>
+            <div class="input-wrapper">
+              <input type="number" [(ngModel)]="maxBprPerTradePct" min="1" max="100" placeholder="15" />
+              <span class="icon">%</span>
+            </div>
+            <span class="field-hint">Max buying power reduction allocation per trade relative to budget.</span>
+          </div>
+
+          <div class="form-group">
+            <label>Max Portfolio Beta</label>
+            <div class="input-wrapper">
+              <input type="number" [(ngModel)]="maxPortfolioBeta" min="0" placeholder="400" />
+            </div>
+            <span class="field-hint">Absolute target ceiling for aggregate net portfolio directional exposure.</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </div>
+
+  <!-- STICKY ACTION FOOTER BAR -->
+  <footer class="sticky-footer glass-card">
+    <div class="footer-left">
+      <span *ngIf="isFormDirty()" class="dirty-warning">
+        <span class="indicator-blink-dot"></span> Unsaved configuration edits detected.
+      </span>
+      <span *ngIf="!isFormDirty()" class="clean-state">All configurations synchronized.</span>
+    </div>
+    
+    <div class="footer-right">
+      <button class="btn-secondary" (click)="discardChanges()" [disabled]="!isFormDirty()">Discard</button>
+      <button class="btn-primary" (click)="saveConfiguration()" [disabled]="!isFormValid() || !isFormDirty()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+          <polyline points="17 21 17 13 7 13 7 21"></polyline>
+          <polyline points="7 3 7 8 15 8"></polyline>
+        </svg>
+        <span>Save Configurations</span>
+      </button>
+    </div>
+  </footer>
+
+</div>

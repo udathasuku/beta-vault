@@ -1,0 +1,453 @@
+<div class="dashboard-container animate-fade-in">
+
+  <!-- Header Nav -->
+  <header class="detail-header">
+    <div class="nav-back">
+      <button class="btn-secondary" (click)="goBack()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Back to Directory</span>
+      </button>
+    </div>
+    <div class="detail-title-area">
+      <div class="portfolio-meta">
+        <span class="type-pill">{{ getFriendlyType(portfolio()?.type) }}</span>
+        <span class="status-pill-sm status-active">
+          <span class="dot"></span> Active
+        </span>
+      </div>
+      <div class="header-main-row">
+        <h2>{{ portfolio()?.name }}</h2>
+        <div class="header-actions">
+          <button class="btn-primary" (click)="injectMockAlerts()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Inject Mock Alerts</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Section 1: Corporate Metric Strip -->
+  <section class="corporate-metric-strip">
+    <div class="glass-card metric-box">
+      <span class="metric-label">Global NAV</span>
+      <h3 class="nav-number text-glow-blue">{{ portfolio()?.nav | currency:'USD' }}</h3>
+      <span class="metric-subtext">Cash + Unrealized P&L</span>
+    </div>
+    
+    <div class="glass-card metric-box">
+      <span class="metric-label">Aggregate Realized P&L</span>
+      <h3 class="nav-number" [ngClass]="(portfolio()?.total_gain || 0) >= 0 ? 'color-green' : 'color-red'">
+        {{ (portfolio()?.total_gain || 0) >= 0 ? '+' : '' }}{{ portfolio()?.total_gain | currency:'USD' }}
+      </h3>
+      <span class="badge-pnl" [ngClass]="(portfolio()?.total_gain_pct || 0) >= 0 ? 'positive' : 'negative'">
+        {{ (portfolio()?.total_gain_pct || 0) >= 0 ? '+' : '' }}{{ (portfolio()?.total_gain_pct || 0) * 100 | number:'1.2-2' }}%
+      </span>
+    </div>
+
+    <div class="glass-card metric-box">
+      <span class="metric-label">High-Water Mark (HWM)</span>
+      <h3 class="nav-number text-glow-white">{{ portfolioHWM() | currency:'USD' }}</h3>
+      <span class="metric-subtext">Last reset: Today at close</span>
+    </div>
+
+    <div class="glass-card metric-box">
+      <span class="metric-label">Global Drawdown</span>
+      <h3 class="nav-number" [class.color-red]="portfolioDrawdown() > 5" [class.color-green]="portfolioDrawdown() <= 5">
+        -{{ portfolioDrawdown() | number:'1.2-2' }}%
+      </h3>
+      <div class="drawdown-progress">
+        <div class="bar" [style.width.%]="portfolioDrawdown() * 4" [class.danger]="portfolioDrawdown() >= 10"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Macro Regime Overlay Alert -->
+  <section class="macro-regime-overlay glass-card" [ngClass]="'mode-' + macroRegime().mode.toLowerCase()">
+    <div class="macro-left">
+      <div class="indicator-pill" [ngClass]="'status-' + macroRegime().mode.toLowerCase()">
+        <span class="dot"></span>
+        <span>{{ macroRegime().mode }} REGIME</span>
+      </div>
+      <div class="regime-multiplier">
+        <span class="mult-label">Risk Sizing Multiplier</span>
+        <span class="mult-val nav-number">{{ macroRegime().multiplier }}x</span>
+      </div>
+    </div>
+    <div class="macro-right">
+      <p class="trigger-reason"><strong>Trigger Reason:</strong> {{ macroRegime().reason }}</p>
+      <span class="exit-condition"><strong>Exit Condition:</strong> {{ macroRegime().exitConditions }}</span>
+    </div>
+  </section>
+
+  <div class="detail-main-layout">
+    
+    <!-- LEFT: Strategy Compounding Leaderboard -->
+    <div class="main-left-column">
+      <section class="leaderboard-section">
+        <div class="section-title-row">
+          <h3>Strategy Compounding Leaderboard</h3>
+          <span class="active-count">{{ activeStrategies().length }} Active Strategies</span>
+        </div>
+
+        <div class="strategies-stack">
+          <div *ngFor="let strat of activeStrategies()" 
+               class="strategy-card glass-card" 
+               [class.deactivated]="!strat.is_active"
+               [class.recommended]="recommendedStrategies().includes(strat.strategy_type)">
+            
+            <!-- Strategy Header -->
+            <div class="strat-header">
+              <div>
+                <span class="strat-type-pill">{{ strat.strategy_type }}</span>
+                <h4>{{ strat.strategy_name }}</h4>
+              </div>
+              
+              <div class="strat-state">
+                <span class="indicator-pill-sm" [class.status-active]="strat.is_active && strat.current_cash + strat.unrealized_pnl >= 2000" [class.status-halted]="!strat.is_active">
+                  <span class="dot"></span>
+                  <span>{{ strat.is_active ? 'ACTIVE' : 'SUSPENDED' }}</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Balances Detail Grid -->
+            <div class="strat-balances-grid">
+              <div class="balance-cell">
+                <span class="lbl">Sub-NAV</span>
+                <span class="val nav-number">{{ (strat.current_cash + strat.unrealized_pnl) | currency:'USD' }}</span>
+              </div>
+              <div class="balance-cell">
+                <span class="lbl">Cash Reserve</span>
+                <span class="val nav-number">{{ strat.current_cash | currency:'USD' }}</span>
+              </div>
+              <div class="balance-cell">
+                <span class="lbl">High Water Mark</span>
+                <span class="val nav-number">{{ strat.high_water_mark | currency:'USD' }}</span>
+              </div>
+              <div class="balance-cell">
+                <span class="lbl">Unrealized P&L</span>
+                <span class="val nav-number" [ngClass]="strat.unrealized_pnl >= 0 ? 'color-green' : 'color-red'">
+                  {{ strat.unrealized_pnl >= 0 ? '+' : '' }}{{ strat.unrealized_pnl | currency:'USD' }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Margin Utilization Progress Bar -->
+            <div class="margin-utilization">
+              <div class="margin-labels">
+                <span>Margin Allocation (Budget: {{ strat.allocated_budget | currency:'USD':'symbol':'1.0-0' }})</span>
+                <span class="nav-number">{{ getMarginPct(strat) | number:'1.0-0' }}%</span>
+              </div>
+              <div class="margin-track">
+                <div class="margin-fill" [style.width.%]="getMarginPct(strat)" [class.warning]="getMarginPct(strat) > 75"></div>
+              </div>
+              <span class="margin-bottom-label">Locked Margin: <strong>{{ strat.allocated_margin | currency:'USD' }}</strong></span>
+            </div>
+
+            <!-- Rolling Performance Strip -->
+            <div class="rolling-performance">
+              <span class="lbl-perf">Rolling Returns:</span>
+              <div class="perf-metrics">
+                <div class="perf-box">
+                  <span class="period">1D</span>
+                  <span class="val" [ngClass]="strat.daily_pnl_pct >= 0 ? 'color-green' : 'color-red'">
+                    {{ strat.daily_pnl_pct >= 0 ? '+' : '' }}{{ strat.daily_pnl_pct * 100 | number:'1.2-2' }}%
+                  </span>
+                </div>
+                <div class="perf-box">
+                  <span class="period">1W</span>
+                  <span class="val" [ngClass]="strat.weekly_pnl_pct >= 0 ? 'color-green' : 'color-red'">
+                    {{ strat.weekly_pnl_pct >= 0 ? '+' : '' }}{{ strat.weekly_pnl_pct * 100 | number:'1.2-2' }}%
+                  </span>
+                </div>
+                <div class="perf-box">
+                  <span class="period">1M</span>
+                  <span class="val" [ngClass]="strat.monthly_pnl_pct >= 0 ? 'color-green' : 'color-red'">
+                    {{ strat.monthly_pnl_pct >= 0 ? '+' : '' }}{{ strat.monthly_pnl_pct * 100 | number:'1.2-2' }}%
+                  </span>
+                </div>
+                <div class="perf-box">
+                  <span class="period">1Q</span>
+                  <span class="val" [ngClass]="strat.quarterly_pnl_pct >= 0 ? 'color-green' : 'color-red'">
+                    {{ strat.quarterly_pnl_pct >= 0 ? '+' : '' }}{{ strat.quarterly_pnl_pct * 100 | number:'1.2-2' }}%
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Breaker Safety Status (Deactivation threshold) -->
+            <div class="deactivation-breaker-alert" *ngIf="strat.current_cash + strat.unrealized_pnl <= strat.allocated_budget * 0.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              <span>Sub-NAV close to deactivation circuit breaker ($2,000 threshold).</span>
+            </div>
+
+            <div class="strat-footer-actions">
+              <button class="btn-secondary" (click)="routeToConfig(portfolio()?.portfolio_id)">Configure Rules</button>
+              <button class="btn-icon" (click)="toggleStrategyActive(strat)" [title]="strat.is_active ? 'Deactivate Strategy' : 'Activate Strategy'">
+                <svg *ngIf="strat.is_active" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="9" y1="9" x2="15" y2="15"></line>
+                  <line x1="15" y1="9" x2="9" y2="15"></line>
+                </svg>
+                <svg *ngIf="!strat.is_active" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT: Charts & Quality Matrix -->
+    <div class="main-right-column">
+      
+      <!-- Section 3: Equity Growth Curve -->
+      <section class="chart-section glass-card">
+        <div class="chart-header">
+          <h3>Historical Equity Curve</h3>
+          <div class="chart-controls">
+            <button class="btn-chart-scale active">Linear</button>
+            <button class="btn-chart-scale">Log</button>
+          </div>
+        </div>
+        
+        <!-- Premium CSS Chart Placeholder -->
+        <div class="chart-container">
+          <div class="chart-y-axis">
+            <span>120K</span>
+            <span>110K</span>
+            <span>100K</span>
+            <span>90K</span>
+          </div>
+          <div class="chart-plot-area">
+            <!-- Simulated glowing svg grid lines & trend lines -->
+            <svg width="100%" height="100%" viewBox="0 0 400 150" preserveAspectRatio="none">
+              <!-- Grid Lines -->
+              <line x1="0" y1="37.5" x2="400" y2="37.5" stroke="#1e293b" stroke-dasharray="4 4" />
+              <line x1="0" y1="75" x2="400" y2="75" stroke="#1e293b" stroke-dasharray="4 4" />
+              <line x1="0" y1="112.5" x2="400" y2="112.5" stroke="#1e293b" stroke-dasharray="4 4" />
+              
+              <!-- Portfolio NAV Trend Area (Glowing Blue) -->
+              <defs>
+                <linearGradient id="area-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.25"/>
+                  <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.00"/>
+                </linearGradient>
+              </defs>
+              <path d="M 0 110 Q 50 100 100 80 T 200 95 T 300 60 T 400 45 L 400 150 L 0 150 Z" fill="url(#area-grad)" />
+              <path d="M 0 110 Q 50 100 100 80 T 200 95 T 300 60 T 400 45" fill="none" stroke="#3b82f6" stroke-width="3" />
+              <circle cx="400" cy="45" r="4" fill="#3b82f6" />
+            </svg>
+          </div>
+          <div class="chart-x-axis">
+            <span>May 25</span>
+            <span>Jun 01</span>
+            <span>Jun 08</span>
+            <span>Jun 15</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Risk-Adjusted Quality Matrix -->
+      <section class="matrix-section glass-card">
+        <h3>Risk-Adjusted Quality Matrix</h3>
+        
+        <div class="metrics-grid">
+          <div class="matrix-item">
+            <span class="label">Sharpe Ratio</span>
+            <span class="val nav-number text-glow-green">2.84</span>
+            <span class="rating excellent">Excellent</span>
+          </div>
+          
+          <div class="matrix-item">
+            <span class="label">Sortino Ratio</span>
+            <span class="val nav-number text-glow-green">3.12</span>
+            <span class="rating excellent">Excellent</span>
+          </div>
+
+          <div class="matrix-item">
+            <span class="label">Expectancy</span>
+            <span class="val nav-number text-glow-blue">$124.50</span>
+            <span class="sub">Average per trade</span>
+          </div>
+
+          <div class="matrix-item">
+            <span class="label">Win Rate</span>
+            <span class="val nav-number text-glow-blue">62.8%</span>
+            <span class="sub">Out of 140 trades</span>
+          </div>
+        </div>
+
+        <div class="ticker-distribution-chart">
+          <span class="subpanel-title">Profit Distribution By Asset</span>
+          <div class="bar-chart-stack">
+            <div class="bar-row">
+              <span class="symbol">AAPL</span>
+              <div class="bar-track">
+                <div class="bar-fill gain" style="width: 72%;"></div>
+              </div>
+              <span class="percentage nav-number">+$8,420</span>
+            </div>
+            <div class="bar-row">
+              <span class="symbol">MSFT</span>
+              <div class="bar-track">
+                <div class="bar-fill gain" style="width: 58%;"></div>
+              </div>
+              <span class="percentage nav-number">+$5,110</span>
+            </div>
+            <div class="bar-row">
+              <span class="symbol">NVDA</span>
+              <div class="bar-track">
+                <div class="bar-fill loss" style="width: 14%;"></div>
+              </div>
+              <span class="percentage nav-number color-red">-$1,250</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </div>
+
+  <!-- Section 5: FoF Governance Execution Inbox & Closed Log -->
+  <section class="fof-tables-section">
+    <div class="fof-grid">
+      
+      <!-- Execution Inbox -->
+      <div class="glass-card fof-card">
+        <div class="fof-card-header">
+          <h3>FoF Desk Execution Inbox (Active & Queued Trades)</h3>
+          <span class="active-count">{{ executionInbox().length }} Trades in Desk</span>
+        </div>
+        
+        <div class="table-container">
+          <table class="cyber-table">
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th>Strategy</th>
+                <th>BPR (Collateral)</th>
+                <th>Net Premium</th>
+                <th>Desk Score</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="executionInbox().length === 0">
+                <td colspan="7" class="empty-state-row">No active or queued trades found for this desk. Inject mock alerts to populate.</td>
+              </tr>
+              <tr *ngFor="let trade of executionInbox()">
+                <td><strong class="symbol">{{ trade.ticker }}</strong></td>
+                <td><span class="strat-type-pill">{{ trade.strategy_type }}</span></td>
+                <td class="nav-number">{{ trade.buying_power_reduction | currency:'USD' }}</td>
+                <td class="nav-number color-green">{{ trade.premium_collected | currency:'USD' }}</td>
+                <td class="nav-number text-glow-blue">{{ trade.cherry_pick_score | number:'1.2-2' }}</td>
+                <td>
+                  <span class="status-pill-sm" 
+                        [class.status-active]="trade.execution_status === 'EXECUTED' || trade.execution_status === 'AUTO_PAPER_EXECUTED'" 
+                        [class.status-pending]="trade.execution_status === 'PENDING_REVIEW'">
+                    <span class="dot"></span>
+                    {{ trade.execution_status }}
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons-row">
+                    <!-- Confirm Execution button (if COPILOT pending) -->
+                    <button *ngIf="trade.execution_status === 'PENDING_REVIEW'" 
+                            class="btn-primary btn-sm" 
+                            (click)="confirmExecution(trade.trade_id)">
+                      Execute
+                    </button>
+                    
+                    <!-- Simulate Win / Loss buttons (if position is active) -->
+                    <ng-container *ngIf="trade.execution_status === 'EXECUTED' || trade.execution_status === 'AUTO_PAPER_EXECUTED'">
+                      <button class="btn-success btn-sm" (click)="simulateWin(trade.trade_id)">
+                        Win (+50%)
+                      </button>
+                      <button class="btn-danger btn-sm" (click)="simulateLoss(trade.trade_id)">
+                        Loss (-100%)
+                      </button>
+                    </ng-container>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Closed Trades Log -->
+      <div class="glass-card fof-card">
+        <div class="fof-card-header">
+          <h3>FoF Desk Closed Trades Log (RL Input Feed)</h3>
+          <span class="active-count">{{ closedTrades().length }} Closed Trades</span>
+        </div>
+        
+        <div class="table-container">
+          <table class="cyber-table">
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th>Strategy</th>
+                <th>Realized PnL</th>
+                <th>Outcome</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="closedTrades().length === 0">
+                <td colspan="5" class="empty-state-row">No closed trades recorded. Resolve active positions above to trigger self-learning loop.</td>
+              </tr>
+              <tr *ngFor="let trade of closedTrades()">
+                <td><strong class="symbol">{{ trade.ticker }}</strong></td>
+                <td><span class="strat-type-pill">{{ trade.strategy_type }}</span></td>
+                <td class="nav-number" [ngClass]="trade.realized_pnl >= 0 ? 'color-green' : 'color-red'">
+                  {{ trade.realized_pnl >= 0 ? '+' : '' }}{{ trade.realized_pnl | currency:'USD' }}
+                </td>
+                <td>
+                  <span class="status-pill-sm" [class.status-active]="trade.is_win === 1" [class.status-halted]="trade.is_win === 0">
+                    <span class="dot"></span>
+                    {{ trade.is_win === 1 ? 'WIN' : 'LOSS' }}
+                  </span>
+                </td>
+                <td class="timestamp-col">{{ trade.closed_at | date:'yyyy-MM-dd HH:mm:ss' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Desk Intelligence & Context Copilot -->
+      <div class="glass-card fof-card">
+        <div class="fof-card-header">
+          <h3>Desk Intelligence & Context Copilot</h3>
+          <span class="active-count">Live Assistant</span>
+        </div>
+        <div style="margin-top: 15px;">
+          <app-desk-copilot 
+            agentName="BetaVault PM Agent"
+            initialGreeting="BetaVault PM Engine initialized. Provide context to prime my generation engine."
+            (strategiesRecommended)="handleCopilotRecommendations($event)">
+          </app-desk-copilot>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>

@@ -1,0 +1,309 @@
+<div class="dashboard-container">
+  
+  <!-- Header Bar -->
+  <header class="dashboard-header">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M16 2L2 9L16 16L30 9L16 2Z" fill="#3b82f6" />
+        <path d="M2 16L16 23L30 16" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" />
+        <path d="M2 23L16 30L30 23" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <h1>Beta<span>Vault</span></h1>
+    </div>
+    
+    <div class="header-status">
+      <span class="status-label">Brihaspati System Breaker:</span>
+      <div class="indicator-pill" [ngClass]="breakerActive() ? 'status-active' : 'status-halted'">
+        <span class="dot"></span>
+        <span>{{ breakerActive() ? 'ACTIVE' : 'HALTED' }}</span>
+      </div>
+      
+      <button class="btn-primary" (click)="openCreateModal()" style="margin-left: 15px; padding: 6px 12px; font-size: 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>Create Portfolio</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Metric Overview Cards (Aggregates) -->
+  <section class="overview-strip">
+    <div class="glass-card mini-stat">
+      <span class="stat-label">Total Aggregate NAV</span>
+      <span class="stat-val nav-number">{{ totalNAV() | currency:'USD':'symbol':'1.2-2' }}</span>
+      <div class="badge-pnl" [ngClass]="aggregateGain() >= 0 ? 'positive' : 'negative'">
+        {{ aggregateGain() >= 0 ? '+' : '' }}{{ aggregateGain() | currency:'USD':'symbol':'1.2-2' }} 
+        ({{ aggregateGainPct() * 100 | number:'1.2-2' }}%)
+      </div>
+    </div>
+    <div class="glass-card mini-stat">
+      <span class="stat-label">Total Allocated Budget</span>
+      <span class="stat-val nav-number">{{ totalBudget() | currency:'USD':'symbol':'1.2-2' }}</span>
+      <span class="stat-subtext">Across {{ totalPortfoliosCount() }} Capital Containers</span>
+    </div>
+    <div class="glass-card mini-stat">
+      <span class="stat-label">Active Strategies</span>
+      <span class="stat-val nav-number">{{ activeStrategiesCount() }}</span>
+      <span class="stat-subtext">All strategies running normally</span>
+    </div>
+    <div class="glass-card mini-stat">
+      <span class="stat-label">Active Macro Regime</span>
+      <div class="indicator-pill" [ngClass]="getRegimeClass(activeRegime())">
+        <span class="dot"></span>
+        <span>{{ activeRegime() }} ({{ riskMultiplier() | number:'1.1-1' }}x)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Toolbar: Search, Filters, and View Toggle -->
+  <section class="toolbar-section glass-card">
+    <div class="search-box">
+      <span class="icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </span>
+      <input type="text" placeholder="Search portfolios or strategies..." (input)="onSearchChange($event)" />
+    </div>
+
+    <div class="filter-controls">
+      <div class="custom-select-wrapper">
+        <select (change)="onFilterChange($event)">
+          <option value="ALL">All Portfolio Types</option>
+          <option value="YIELD_GEN">Yield Generation</option>
+          <option value="TAIL_HEDGE">Tail Hedge</option>
+          <option value="GROWTH">Growth</option>
+          <option value="ALL_WEATHER">All Weather</option>
+        </select>
+      </div>
+
+      <!-- View Toggle Buttons -->
+      <div class="view-toggle-group">
+        <button class="btn-toggle" [class.active]="!isListView" (click)="toggleView(false)" title="Grid View">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+        </button>
+        <button class="btn-toggle" [class.active]="isListView" (click)="toggleView(true)" title="List View">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Portfolios Container with View Transition support -->
+  <div class="portfolios-view-wrapper" [class.list-layout]="isListView">
+    
+    <!-- GRID / CARD VIEW -->
+    <div *ngIf="!isListView" class="portfolios-grid animate-fade-in">
+      <div *ngFor="let portfolio of filteredPortfolios()" class="portfolio-card glass-card" [attr.data-type]="portfolio.type">
+        <!-- Card Header -->
+        <div class="card-header-row">
+          <div>
+            <span class="portfolio-type-badge">{{ getFriendlyType(portfolio.type) }}</span>
+            <h3 class="portfolio-name">{{ portfolio.name }}</h3>
+          </div>
+          <div class="status-indicator">
+            <span class="pulse-indicator" [class.active]="portfolio.status === 'ACTIVE'" [class.suspended]="portfolio.status === 'SUSPENDED'"></span>
+          </div>
+        </div>
+
+        <!-- NAV Figure -->
+        <div class="card-nav-section">
+          <span class="metric-lbl">Net Asset Value (NAV)</span>
+          <h2 class="nav-number">{{ portfolio.nav | currency:'USD':'symbol':'1.2-2' }}</h2>
+        </div>
+
+        <!-- Performance Metrics Row -->
+        <div class="card-metrics-row">
+          <div class="metric-col">
+            <span class="metric-lbl">Today's P&L</span>
+            <span class="badge-pnl" [ngClass]="portfolio.today_gain >= 0 ? 'positive' : 'negative'">
+              {{ portfolio.today_gain >= 0 ? '+' : '' }}{{ portfolio.today_gain | currency:'USD':'symbol':'1.2-2' }}
+              ({{ portfolio.today_gain_pct * 100 | number:'1.2-2' }}%)
+            </span>
+          </div>
+          <div class="metric-col">
+            <span class="metric-lbl">Total Return</span>
+            <span class="badge-pnl" [ngClass]="portfolio.total_gain >= 0 ? 'positive' : 'negative'">
+              {{ portfolio.total_gain >= 0 ? '+' : '' }}{{ portfolio.total_gain | currency:'USD':'symbol':'1.2-2' }}
+              ({{ portfolio.total_gain_pct * 100 | number:'1.2-2' }}%)
+            </span>
+          </div>
+        </div>
+
+        <!-- Strategy List -->
+        <div class="card-strategies-section">
+          <span class="metric-lbl">Active Strategies</span>
+          <div class="strategies-pills">
+            <span *ngFor="let strategy of splitStrategies(portfolio.strategies)" class="strategy-pill">
+              {{ strategy }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Action Overlay Buttons -->
+        <div class="card-actions">
+          <button class="btn-secondary" (click)="routeToDetail(portfolio.portfolio_id)">
+            <span>View Details</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+          <button class="btn-icon" (click)="routeToConfig(portfolio.portfolio_id)" title="Configure Rules">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIST / TABLE VIEW -->
+    <div *ngIf="isListView" class="portfolios-list-container glass-card animate-fade-in">
+      <div class="table-responsive">
+        <table class="portfolios-table">
+          <thead>
+            <tr>
+              <th>Portfolio Name</th>
+              <th>Type</th>
+              <th>NAV</th>
+              <th>Today's Return</th>
+              <th>Total Return</th>
+              <th>Active Strategies</th>
+              <th>Status</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let portfolio of filteredPortfolios()">
+              <td class="portfolio-name-cell" (click)="routeToDetail(portfolio.portfolio_id)">
+                {{ portfolio.name }}
+              </td>
+              <td>
+                <span class="portfolio-type-tag">{{ getFriendlyType(portfolio.type) }}</span>
+              </td>
+              <td class="nav-number cell-highlight">
+                {{ portfolio.nav | currency:'USD':'symbol':'1.2-2' }}
+              </td>
+              <td>
+                <span class="badge-pnl" [ngClass]="portfolio.today_gain >= 0 ? 'positive' : 'negative'">
+                  {{ portfolio.today_gain >= 0 ? '+' : '' }}{{ portfolio.today_gain | currency:'USD':'symbol':'1.2-2' }}
+                  ({{ portfolio.today_gain_pct * 100 | number:'1.2-2' }}%)
+                </span>
+              </td>
+              <td>
+                <span class="badge-pnl" [ngClass]="portfolio.total_gain >= 0 ? 'positive' : 'negative'">
+                  {{ portfolio.total_gain >= 0 ? '+' : '' }}{{ portfolio.total_gain | currency:'USD':'symbol':'1.2-2' }}
+                  ({{ portfolio.total_gain_pct * 100 | number:'1.2-2' }}%)
+                </span>
+              </td>
+              <td class="strategies-cell">
+                <div class="table-strategies">
+                  <span *ngFor="let strategy of splitStrategies(portfolio.strategies)" class="strategy-pill-sm">
+                    {{ strategy }}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <span class="indicator-pill-sm" [class.status-active]="portfolio.status === 'ACTIVE'" [class.status-halted]="portfolio.status === 'SUSPENDED'">
+                  <span class="dot"></span>
+                  <span>{{ portfolio.status }}</span>
+                </span>
+              </td>
+              <td class="actions-col">
+                <div class="action-buttons-group">
+                  <button class="btn-icon-sm" (click)="routeToDetail(portfolio.portfolio_id)" title="View Details">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                      <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                  </button>
+                  <button class="btn-icon-sm" (click)="routeToConfig(portfolio.portfolio_id)" title="Configure Rules">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="3"></circle>
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+  </div>
+
+  <!-- Modal Overlay for Creating a Portfolio -->
+  <div class="modal-overlay animate-fade-in" *ngIf="showCreateModal()">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <h3>Create New Portfolio</h3>
+        <button class="btn-close" (click)="closeCreateModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Portfolio Name</label>
+          <input type="text" [(ngModel)]="newPortfolioName" placeholder="e.g. Yield Accelerator" class="dark-input" />
+        </div>
+
+        <div class="form-group">
+          <label>Portfolio Type</label>
+          <select [(ngModel)]="newPortfolioType" class="dark-select">
+            <option value="YIELD_GEN">Yield Generation</option>
+            <option value="GROWTH">Aggressive Growth</option>
+            <option value="TAIL_HEDGE">Tail Hedge</option>
+            <option value="ALL_WEATHER">All Weather</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Initial Budget ($)</label>
+          <input type="number" [(ngModel)]="newPortfolioBudget" placeholder="e.g. 100000" class="dark-input" />
+        </div>
+
+        <div class="form-group">
+          <label>Ticker Mode</label>
+          <select [(ngModel)]="newTickerMode" class="dark-select">
+            <option value="OPEN">Open (All Tickers)</option>
+            <option value="SPECIFIC">Specific Whitelist</option>
+            <option value="CATEGORIES">Category Preset</option>
+          </select>
+        </div>
+
+        <div class="form-group" *ngIf="newTickerMode === 'SPECIFIC'">
+          <label>Allowed Tickers (Comma separated)</label>
+          <input type="text" [(ngModel)]="newAllowedTickers" placeholder="e.g. AAPL, MSFT, NVDA" class="dark-input" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="closeCreateModal()">Cancel</button>
+        <button class="btn-primary" (click)="onCreatePortfolio()">Create Portfolio</button>
+      </div>
+    </div>
+  </div>
+
+</div>

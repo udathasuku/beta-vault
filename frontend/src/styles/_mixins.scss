@@ -1,0 +1,98 @@
+@import 'variables';
+
+// Glassmorphism Panel
+@mixin glass-panel($bg: $bg-glass, $blur: 12px, $border: $border-color) {
+  background: $bg;
+  backdrop-filter: blur($blur);
+  -webkit-backdrop-filter: blur($blur);
+  border: 1px solid $border;
+  border-radius: 12px;
+  box-shadow: $card-shadow;
+}
+
+// Custom Scrollbar
+@mixin custom-scrollbar($width: 6px, $track-color: $bg-primary, $thumb-color: $border-color) {
+  &::-webkit-scrollbar {
+    width: $width;
+    height: $width;
+  }
+  &::-webkit-scrollbar-track {
+    background: $track-color;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: $thumb-color;
+    border-radius: 4px;
+    
+    &:hover {
+      background: lighten($thumb-color, 10%);
+    }
+  }
+}
+
+// Glowing Pulse Animation
+@mixin glow-pulse($color, $shadow-size: 8px) {
+  box-shadow: 0 0 $shadow-size rgba($color, 0.4);
+  animation: pulse-glow-#{unique-id()} 2s infinite ease-in-out;
+  
+  @keyframes pulse-glow-#{unique-id()} {
+    0% {
+      box-shadow: 0 0 $shadow-size rgba($color, 0.4);
+    }
+    50% {
+      box-shadow: 0 0 ($shadow-size * 1.8) rgba($color, 0.7);
+    }
+    100% {
+      box-shadow: 0 0 $shadow-size rgba($color, 0.4);
+    }
+  }
+}
+
+// Premium Card Hover Effects
+@mixin hover-card-glow($glow-color: $color-normal) {
+  transition: $transition-smooth;
+  position: relative;
+  overflow: hidden;
+  
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: inherit;
+    border: 1px solid transparent;
+    transition: $transition-smooth;
+    pointer-events: none;
+    z-index: 2;
+  }
+  
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5), 0 0 16px rgba($glow-color, 0.15);
+    background: $bg-tertiary;
+    
+    &::after {
+      border-color: rgba($glow-color, 0.45);
+    }
+  }
+}
+
+// Responsive Media Query Helpers
+@mixin respond-to($breakpoint) {
+  @if $breakpoint == xs {
+    @media (max-width: $breakpoint-xs) { @content; }
+  }
+  @else if $breakpoint == sm {
+    @media (max-width: $breakpoint-sm) { @content; }
+  }
+  @else if $breakpoint == md {
+    @media (max-width: $breakpoint-md) { @content; }
+  }
+  @else if $breakpoint == lg {
+    @media (max-width: $breakpoint-lg) { @content; }
+  }
+  @else if $breakpoint == xl {
+    @media (max-width: $breakpoint-xl) { @content; }
+  }
+}

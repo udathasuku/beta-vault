@@ -1,0 +1,45 @@
+// Cyber-Grid & Carbon Theme Variables
+
+// Colors
+$bg-primary: #080b11;     // Deep carbon black
+$bg-secondary: #0f1420;   // Dark slate card background
+$bg-tertiary: #171e30;    // Hover state card background
+$bg-glass: rgba(15, 20, 32, 0.65);
+$border-color: #1e293b;   // Subtle slate border
+$border-color-glow: rgba(59, 130, 246, 0.35); // Blue glow border
+
+// Accent States & Alerts
+$color-active: #00e676;     // Cyber green / ACTIVE breaker state
+$color-halted: #ff1744;     // Alert crimson / HALTED breaker state
+$color-restricted: #8b5cf6; // Warning violet / RESTRICTED mode
+$color-hazard: #f59e0b;     // Orange hazard indicator
+$color-normal: #3b82f6;     // Tech blue / STANDARD mode
+
+// Text
+$text-primary: #f8fafc;   // Slate 50 (high emphasis)
+$text-secondary: #94a3b8; // Slate 400 (medium emphasis)
+$text-muted: #64748b;     // Slate 500 (low emphasis)
+
+// Shadow & Glows
+$shadow-glow-green: 0 0 12px rgba(0, 230, 118, 0.4);
+$shadow-glow-red: 0 0 12px rgba(255, 23, 68, 0.4);
+$shadow-glow-blue: 0 0 12px rgba(59, 130, 246, 0.35);
+$shadow-glow-violet: 0 0 12px rgba(139, 92, 246, 0.4);
+$shadow-glow-orange: 0 0 12px rgba(245, 158, 11, 0.4);
+$card-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+
+// Typography
+$font-sans: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+$font-mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+
+// Transitions
+$transition-smooth: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+$transition-fast: all 0.15s ease-in-out;
+$transition-bounce: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+
+// Breakpoints
+$breakpoint-xs: 480px;
+$breakpoint-sm: 640px;
+$breakpoint-md: 768px;
+$breakpoint-lg: 1024px;
+$breakpoint-xl: 1280px;
